@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "playwright test"
+    "test": "playwright test",
+    "dev:skip": "vite --config skip/vite.config.ts",
+    "build:skip": "tsc -p skip && vite build --config skip/vite.config.ts"
   },
   "dependencies": {
     "react": "^18.3.1",
