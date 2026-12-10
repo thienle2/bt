@@ -6,21 +6,18 @@ const H = 199;
 const SHAPE =
   'M18.551 48.3441C53.6856 31.4795 90.2255 16.0203 132.387 1.96652C154.873 -5.34146 171.457 8.43128 171.457 31.4795V167.52C171.457 190.569 154.873 204.341 132.387 197.033C90.2255 182.98 53.6856 167.52 18.551 150.656C7.02691 145.034 0 135.759 0 122.548V76.4517C0 63.2412 7.02691 53.9656 18.551 48.3441Z';
 
-/** Clip region rising from the bottom, with a soft wave on its surface that flattens out at 0% and 100%. */
-function liquid(progress: number, phase: number) {
-  const level = H * (1 - progress);
-  const amp = 5 * Math.sin(Math.PI * progress);
-  let d = `M-4 ${H + 4} L-4 ${level}`;
-  for (let x = -4; x <= W + 4; x += 6) d += ` L${x} ${(level + amp * Math.sin(x / 20 + phase)).toFixed(2)}`;
-  return `${d} L${W + 4} ${H + 4} Z`;
-}
+/** Width of the soft leading edge, as a fraction of the mark's width. */
+const EDGE = 0.22;
 
 /**
  * Loading state for a Skip: the mark starts as a 1px white outline and fills
- * with its gradient from the bottom up as `progress` goes from 0 to 1.
+ * with its gradient, sweeping left to right with a soft leading edge, as
+ * `progress` goes from 0 to 1.
  */
-export function SkipFill({ progress, phase }: { progress: number; phase: number }) {
+export function SkipFill({ progress }: { progress: number }) {
   const id = useId().replace(/:/g, '');
+  // The edge starts fully left of the mark and finishes fully right of it, so 0 is empty and 1 is solid.
+  const solid = progress * (1 + EDGE) - EDGE;
   return (
     <div className="skipfill" aria-hidden>
       <div className="skipfill-bloom" style={{ opacity: progress }}>
@@ -46,11 +43,15 @@ export function SkipFill({ progress, phase }: { progress: number; phase: number 
             <stop offset="0.34" stopColor="#E8E2FF" stopOpacity="0.55" />
             <stop offset="1" stopColor="#B3A6FF" stopOpacity="0" />
           </radialGradient>
-          <clipPath id={`${id}c`}>
-            <path d={liquid(progress, phase)} />
-          </clipPath>
+          <linearGradient id={`${id}m`} x1="0" y1="0" x2={W} y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset={solid} stopColor="#fff" />
+            <stop offset={solid + EDGE} stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <mask id={`${id}k`} maskUnits="userSpaceOnUse" x="-2" y="-8" width={W + 4} height={H + 16}>
+            <rect x="-2" y="-8" width={W + 4} height={H + 16} fill={`url(#${id}m)`} />
+          </mask>
         </defs>
-        <g clipPath={`url(#${id}c)`}>
+        <g mask={`url(#${id}k)`}>
           <path d={SHAPE} fill={`url(#${id}l)`} />
           <path d={SHAPE} fill={`url(#${id}r)`} />
         </g>

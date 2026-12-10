@@ -9,7 +9,7 @@ const DURATION = 3200;
 export function Skipping({ id, direction, remind }: { id: string; direction: 'there' | 'home'; remind?: number }) {
   const { back, replace, completeSkip, returnHome, tab, notify } = useStore();
   const p = byId(id)!;
-  const [{ progress, phase }, setAnim] = useState({ progress: 0, phase: 0 });
+  const [progress, setProgress] = useState(0);
   const done = useRef(false);
   const dest = direction === 'home' ? HOME.name : p.location.split(',')[0];
 
@@ -18,8 +18,8 @@ export function Skipping({ id, direction, remind }: { id: string; direction: 'th
     let raf = 0;
     const tick = (t: number) => {
       const k = Math.min(1, (t - start) / DURATION);
-      // ease-in-out so the bar lingers briefly before "arriving"
-      setAnim({ progress: k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, phase: (t - start) / 160 });
+      // ease-in-out so the fill lingers briefly before "arriving"
+      setProgress(k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
       if (k < 1) raf = requestAnimationFrame(tick);
       else if (!done.current) {
         done.current = true;
@@ -59,7 +59,7 @@ export function Skipping({ id, direction, remind }: { id: string; direction: 'th
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}
       >
-        <SkipFill progress={progress} phase={phase} />
+        <SkipFill progress={progress} />
       </div>
       <button
         className="ghost cancel"
