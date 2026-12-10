@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HeartButton, IconButton, Meta, PageDots, PrimaryButton, StatusBar, useNow } from '../components/ui';
 import { byId } from '../data/places';
-import { costOf, localTime, toC } from '../lib/geo';
+import { costOf, localTime, originFor, toC } from '../lib/geo';
 import { useStore } from '../state/store';
 
 const CLAMP = 232;
@@ -14,7 +14,8 @@ export function Detail({ id }: { id: string }) {
   const [more, setMore] = useState(false);
   const [menu, setMenu] = useState(false);
   const track = useRef<HTMLDivElement>(null);
-  const cost = costOf(p);
+  const origin = originFor(away);
+  const cost = costOf(p, origin);
   const photos = p.gallery ?? (p.image ? [p.image] : []);
   const here = away === p.id;
 
@@ -185,17 +186,17 @@ export function Detail({ id }: { id: string }) {
           <div className="detail-cta">
             {here ? (
               <>
-                <PrimaryButton mark onClick={() => go({ name: 'skipping', id: p.id, direction: 'home' })}>
+                <PrimaryButton mark onClick={() => go({ name: 'confirmHome', id: p.id })}>
                   Skip home
                 </PrimaryButton>
                 <small>You’re here now</small>
               </>
             ) : (
               <>
-                <PrimaryButton mark onClick={() => go({ name: 'confirm', id: p.id })} disabled={!!away}>
+                <PrimaryButton mark onClick={() => go({ name: 'confirm', id: p.id })}>
                   Skip there!
                 </PrimaryButton>
-                <small>{away ? 'Skip home first to go somewhere new' : credits < cost ? `You have ${credits} credits` : 'You can return home anytime'}</small>
+                <small>{credits < cost ? `You have ${credits} credits` : away ? `Straight from ${origin.name}` : 'You can return home anytime'}</small>
               </>
             )}
           </div>

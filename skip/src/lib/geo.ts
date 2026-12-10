@@ -1,4 +1,4 @@
-import { HOME, type Place } from '../data/places';
+import { byId, HOME, type Place } from '../data/places';
 
 const R_MILES = 3958.8;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -10,10 +10,18 @@ export function milesBetween(a: { lat: number; lon: number }, b: { lat: number; 
   return 2 * R_MILES * Math.asin(Math.sqrt(h));
 }
 
+export type Origin = { name: string; lat: number; lon: number };
+
+/** Where the user is now: the place they skipped to, or home. */
+export const originFor = (awayId: string | null): Origin => {
+  const p = awayId ? byId(awayId) : undefined;
+  return p ? { name: p.location.split(',')[0], lat: p.lat, lon: p.lon } : HOME;
+};
+
 export const milesFromHome = (p: Place) => milesBetween(HOME, p);
 
 /** 1 credit per 190 miles, minimum 5. Boston → Prague (~3,860 mi) comes out at the designed 20. */
-export const costOf = (p: Place) => Math.max(5, Math.round(milesFromHome(p) / 190));
+export const costOf = (p: Place, from: Origin = HOME) => Math.max(5, Math.round(milesBetween(from, p) / 190));
 
 export const fmtMiles = (n: number) => Math.round(n).toLocaleString('en-US');
 

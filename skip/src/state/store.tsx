@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { byId } from '../data/places';
-import { costOf, milesFromHome } from '../lib/geo';
+import { costOf, milesBetween, originFor } from '../lib/geo';
 
 export type Tab = 'home' | 'explore' | 'skips' | 'saved' | 'profile';
 
@@ -10,10 +10,13 @@ export type Route =
   | { name: 'search'; query?: string }
   | { name: 'detail'; id: string }
   | { name: 'confirm'; id: string }
+  /** Confirm returning home from `id`, with the option to skip somewhere else instead. */
+  | { name: 'confirmHome'; id: string }
   | { name: 'skipping'; id: string; direction: 'there' | 'home'; remind?: number }
   | { name: 'arrival'; id: string };
 
-export type SkipRecord = { id: string; at: string; cost: number; miles: number };
+/** `from` is the origin's display name ("Boston" or the previous destination's city). */
+export type SkipRecord = { id: string; at: string; cost: number; miles: number; from?: string };
 
 type Persisted = {
   onboarded: boolean;
@@ -117,14 +120,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearRecent: () => patch({ recent: [] }),
       completeSkip: (id, reminderMins) => {
         const p = byId(id)!;
-        const cost = costOf(p);
-        setData((d) => ({
-          ...d,
-          credits: d.credits - cost,
-          away: id,
-          reminderAt: reminderMins ? new Date(Date.now() + reminderMins * 60_000).toISOString() : null,
-          skips: [{ id, at: new Date().toISOString(), cost, miles: Math.round(milesFromHome(p)) }, ...d.skips],
-        }));
+        setData((d) => {
+          const origin = originFor(d.away);
+          const cost = costOf(p, origin);
+          return {
+            ...d,
+            credits: d.credits - cost,
+            away: id,
+            reminderAt: reminderMins ? new Date(Date.now() + reminderMins * 60_000).toISOString() : null,
+            skips: [{ id, at: new Date().toISOString(), cost, miles: Math.round(milesBetween(origin, p)), from: origin.name }, ...d.skips],
+          };
+        });
       },
       returnHome: () => patch({ away: null, reminderAt: null }),
       onboard: () => {

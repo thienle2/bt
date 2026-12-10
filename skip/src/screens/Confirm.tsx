@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Grabber, IconButton, PrimaryButton, StatusBar } from '../components/ui';
-import { byId, HOME } from '../data/places';
-import { costOf } from '../lib/geo';
+import { RouteMap } from '../components/RouteMap';
+import { byId } from '../data/places';
+import { costOf, originFor } from '../lib/geo';
 import { useStore } from '../state/store';
 
 const REMINDERS: { label: string; mins: number | 'custom' }[] = [
@@ -12,9 +13,10 @@ const REMINDERS: { label: string; mins: number | 'custom' }[] = [
 ];
 
 export function Confirm({ id }: { id: string }) {
-  const { back, go, credits, tab } = useStore();
+  const { back, go, credits, tab, away } = useStore();
   const p = byId(id)!;
-  const cost = costOf(p);
+  const origin = originFor(away);
+  const cost = costOf(p, origin);
   const [remind, setRemind] = useState(true);
   const [choice, setChoice] = useState(0);
   const [custom, setCustom] = useState(90);
@@ -24,27 +26,7 @@ export function Confirm({ id }: { id: string }) {
 
   return (
     <main className="screen confirm">
-      <div className="routemap" role="img" aria-label={`Route from ${HOME.name} to ${short}`}>
-        <img className="routemap-bg" src="/a/atlas.jpg" alt="" />
-        <div className="routemap-glow">
-          <div>
-            <img src="/a/glow-sm.svg" alt="" />
-          </div>
-        </div>
-        <div className="routemap-arc">
-          <div>
-            <img src="/a/arc.svg" alt="" />
-          </div>
-        </div>
-        <div className="routemap-dot to">
-          <img src="/a/route-dot-a.svg" alt="" />
-        </div>
-        <div className="routemap-dot from">
-          <img src="/a/route-dot-b.svg" alt="" />
-        </div>
-        <span className="routemap-label from">{HOME.name}</span>
-        <span className="routemap-label to">{short}</span>
-      </div>
+      <RouteMap from={origin.name} to={short} />
       <StatusBar />
       <IconButton icon="back" label="Back" className="confirm-back" onClick={back} />
 

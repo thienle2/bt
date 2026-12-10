@@ -1,10 +1,11 @@
 import { IconButton, Meta, PrimaryButton, StatusBar } from '../components/ui';
-import { byId } from '../data/places';
-import { fmtMiles, milesFromHome } from '../lib/geo';
+import { byId, HOME } from '../data/places';
+import { fmtMiles } from '../lib/geo';
 import { useStore } from '../state/store';
 
 export function Arrival({ id }: { id: string }) {
-  const { tab, go, notify, reminderAt } = useStore();
+  const { tab, go, notify, reminderAt, skips } = useStore();
+  const trip = skips.find((s) => s.id === id);
   const p = byId(id)!;
   const bg = p.arrivalImage ?? p.image ?? '/a/atlas.jpg';
   const picks = p.arrivalPicks ?? p.nearby?.slice(0, 3) ?? [];
@@ -25,7 +26,7 @@ export function Arrival({ id }: { id: string }) {
               Welcome to {p.name}!
             </h1>
             <p className="sub">
-              You’ve skipped {fmtMiles(milesFromHome(p))} miles. Now make the most of being here.
+              You’ve skipped {fmtMiles(trip?.miles ?? 0)} miles{trip?.from && trip.from !== HOME.name ? ` from ${trip.from}` : ''}. Now make the most of being here.
             </p>
           </div>
 
@@ -58,7 +59,7 @@ export function Arrival({ id }: { id: string }) {
 
         <div className="arrival-cta">
           <p>{remindText ? `We’ll remind you to head home at ${remindText}` : 'Your return is always one tap away'}</p>
-          <PrimaryButton block mark onClick={() => go({ name: 'skipping', id, direction: 'home' })}>
+          <PrimaryButton block mark onClick={() => go({ name: 'confirmHome', id })}>
             Skip home
           </PrimaryButton>
         </div>

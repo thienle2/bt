@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Toast } from './components/ui';
 import { Arrival } from './screens/Arrival';
 import { Confirm } from './screens/Confirm';
+import { ConfirmHome } from './screens/ConfirmHome';
 import { Detail } from './screens/Detail';
 import { Explore } from './screens/Explore';
 import { Home } from './screens/Home';
@@ -25,6 +26,8 @@ function Screen({ route }: { route: Route }) {
       return <Detail id={route.id} />;
     case 'confirm':
       return <Confirm id={route.id} />;
+    case 'confirmHome':
+      return <ConfirmHome id={route.id} />;
     case 'skipping':
       return <Skipping id={route.id} direction={route.direction} remind={route.remind} />;
     case 'arrival':
@@ -47,7 +50,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
-      if (['detail', 'confirm', 'search'].includes(route.name)) back();
+      if (['detail', 'confirm', 'confirmHome', 'search'].includes(route.name)) back();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BottomNav, HeartButton, Meta, PageDots, PlaceRow, SearchTrigger, SkipMark, StatusBar, useNow } from '../components/ui';
 import { byId, FILTERS, NEAR_IDS, PLACES, QUIET_IDS, type Place, type Tag } from '../data/places';
-import { metaLine } from '../lib/geo';
+import { localTime, metaLine } from '../lib/geo';
 import { useStore } from '../state/store';
 
 export function Home() {
@@ -20,6 +20,8 @@ export function Home() {
     <main className="screen home">
       <StatusBar solid />
       <div className="scroll home-scroll">
+        {awayPlace && <AwayCard place={awayPlace} />}
+
         <div className="filters" role="tablist" aria-label="Filter places">
           {FILTERS.map((f) => (
             <button
@@ -39,19 +41,6 @@ export function Home() {
           <h1 className="h-18">Where do you want to skip to?</h1>
           <SearchTrigger onClick={() => go({ name: 'search' })} />
         </section>
-
-        {awayPlace && (
-          <section className="awaycard">
-            <div>
-              <strong>You’re at {awayPlace.name}</strong>
-              <span>Your return is always one tap away</span>
-            </div>
-            <button className="primary compact" onClick={() => go({ name: 'skipping', id: awayPlace.id, direction: 'home' })}>
-              <span>Skip home</span>
-              <SkipMark />
-            </button>
-          </section>
-        )}
 
         {last && filter === 'all' && (
           <section className="stack-8">
@@ -111,5 +100,45 @@ export function Home() {
       </button>
       <BottomNav active="home" />
     </main>
+  );
+}
+
+/** Pinned to the top of Home while the user is away: where they are, and the way back. */
+function AwayCard({ place }: { place: Place }) {
+  const { go, tab, skips, reminderAt } = useStore();
+  const now = useNow();
+  const arrived = skips.find((s) => s.id === place.id)?.at;
+  // Relative times: the card already shows destination-local time, so a clock time here would be ambiguous.
+  const mins = (iso: string) => Math.abs(Math.round((new Date(iso).getTime() - now.getTime()) / 60_000));
+  const dur = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`);
+  const city = place.location.split(',')[0];
+
+  return (
+    <section className="awaycard" aria-label={`You're at ${place.name}`}>
+      <img className="awaycard-bg" src={place.arrivalImage ?? place.image ?? '/a/atlas.jpg'} alt="" />
+      <button className="awaycard-hit" onClick={() => go({ name: 'detail', id: place.id })} aria-label={`Open ${place.name}`} />
+      <div className="awaycard-top">
+        <span className="livechip">
+          <i aria-hidden /> You’re in {city}
+        </span>
+        <span className="awaycard-time">{localTime(place.tz, now)} local</span>
+      </div>
+      <div className="awaycard-body">
+        <strong>{place.name}</strong>
+        <span>
+          {arrived ? `Arrived ${dur(Math.max(1, mins(arrived)))} ago` : 'Exploring now'}
+          {reminderAt && new Date(reminderAt) > now ? ` ‧ Reminder in ${dur(Math.max(1, mins(reminderAt)))}` : ''}
+        </span>
+      </div>
+      <div className="awaycard-actions">
+        <button className="primary compact" onClick={() => go({ name: 'confirmHome', id: place.id })}>
+          <span>Skip home</span>
+          <SkipMark />
+        </button>
+        <button className="ghost" onClick={() => tab('explore')}>
+          Skip somewhere new
+        </button>
+      </div>
+    </section>
   );
 }
